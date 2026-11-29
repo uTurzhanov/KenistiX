@@ -78,6 +78,26 @@ public class ScreenshotCaptureService : MonoBehaviour
 
     #region Публичные методы управления
 
+
+    /// <summary>
+    /// Снять скриншот по динамической конфигурации (например, для предмета в руках)
+    /// </summary>
+    public void TakeScreenshot(CapturePointConfig customConfig, string customDeviceId = "HELD_OBJECT")
+    {
+        if (_isCapturing || customConfig == null) return;
+
+        string eventTitle = !string.IsNullOrEmpty(customConfig.pointName)
+            ? customConfig.pointName
+            : defaultEventTitle;
+
+        if (!string.IsNullOrEmpty(currentTitleSuffix))
+        {
+            eventTitle += currentTitleSuffix;
+        }
+
+        StartCoroutine(CaptureRoutine(eventTitle, customConfig, customDeviceId));
+    }
+
     /// <summary>
     /// Установить суффикс для названия замера
     /// </summary>
@@ -109,19 +129,20 @@ public class ScreenshotCaptureService : MonoBehaviour
         TakeScreenshot(_currentPointIndex);
     }
 
-    /// <summary>
-    /// Снять скриншот с конкретной точки по её индексу
-    /// </summary>
-    /// <summary>
-    /// Снять скриншот с конкретной точки по её индексу
-    /// </summary>
     public void TakeScreenshot(int pointIndex)
     {
         if (_isCapturing) return;
 
+        // Перехват для предмета в руках (сработает и при вызове с индексом из Dropdown, и без него)
+        if (HeldObjectScreenshotService.Instance != null && HeldObjectScreenshotService.Instance.CurrentHeldObject != null)
+        {
+            HeldObjectScreenshotService.Instance.TriggerSmartScreenshot();
+            return;
+        }
+
         CapturePointConfig activeConfig = null;
         string eventTitle = defaultEventTitle;
-        int safeIndex = 0; // Переменная объявлена снаружи блока if
+        int safeIndex = 0;
 
         if (capturePoints != null && capturePoints.Count > 0)
         {
@@ -141,7 +162,6 @@ public class ScreenshotCaptureService : MonoBehaviour
 
         StartCoroutine(CaptureRoutine(eventTitle, activeConfig, safeIndex.ToString()));
     }
-
     #endregion
 
     #region Основная логика захвата
