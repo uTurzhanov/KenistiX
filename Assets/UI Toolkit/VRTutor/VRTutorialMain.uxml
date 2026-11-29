@@ -31,11 +31,11 @@
 
             <ui:VisualElement class="tutorial-divider" />
 
-            <!-- Нижняя часть: Ход обучения (N из 8 шагов), прогресс-бар и кнопка выхода -->
+            <!-- Нижняя часть: Ход обучения (N из 10 шагов), прогресс-бар и кнопка выхода -->
             <ui:VisualElement class="tutorial-progress-section">
                 <ui:VisualElement class="progress-header-row">
                     <ui:Label text="ХОД ОБУЧЕНИЯ" class="progress-caption" />
-                    <ui:Label name="progress-counter-label" text="1 из 8 шагов" class="progress-counter-text" />
+                    <ui:Label name="progress-counter-label" text="1 из 10 шагов" class="progress-counter-text" />
                 </ui:VisualElement>
 
                 <!-- Прогресс-бар под надписью -->
@@ -43,7 +43,7 @@
                     <ui:VisualElement name="progress-bar-fill" class="tutorial-progress-fill" />
                 </ui:VisualElement>
 
-                <!-- Кнопка перехода в главное меню (появляется на шаге 8 из 8) -->
+                <!-- Кнопка перехода в главное меню (появляется на шаге 10 из 10) -->
                 <ui:Button name="btn-to-main-menu" text="ПЕРЕЙТИ В ГЛАВНОЕ МЕНЮ →" class="tutorial-finish-btn hidden" />
             </ui:VisualElement>
 

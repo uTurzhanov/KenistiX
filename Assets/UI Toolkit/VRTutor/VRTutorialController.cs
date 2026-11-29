@@ -45,6 +45,14 @@ public class VRTutorialController : MonoBehaviour
     [SerializeField] private string targetWord = "Hello";
     [SerializeField] private float step7KeyboardBottomOffset = 16f;
 
+    [Header("Шаг 9: Тестовая лабораторная работа (проверка готовности)")]
+    [Tooltip("Префаб тестовой лабки для спавна на 9 шаге")]
+    [SerializeField] private GameObject testLabPrefab;
+    [Tooltip("Точка спавна тестовой лабки (если не задана — спавнится перед контроллером)")]
+    [SerializeField] private Transform testLabSpawnPoint;
+    [Tooltip("Если тестовая лабка уже стоит на сцене выключенной — укажите её сюда вместо префаба")]
+    [SerializeField] private GameObject sceneTestLabObject;
+
     // Главный UI
     private VisualElement _root;
     private Toggle _themeToggle;
@@ -67,9 +75,9 @@ public class VRTutorialController : MonoBehaviour
     private string _typedText = string.Empty;
     private bool _kbdFieldSelected = false;
 
-    // Состояние шагов (1..8)
+    // Состояние шагов (1..10: 9 обучающих + 1 финальный переход)
     private int _currentStep = 1;
-    private const int TotalSteps = 8;
+    private const int TotalSteps = 10;
 
     private Vector3 _step2StartPos;
     private bool _step2PosCaptured = false;
@@ -78,6 +86,8 @@ public class VRTutorialController : MonoBehaviour
     private GameObject _spawnedConnA;
     private GameObject _spawnedConnB;
     private int _connectedEndsCount = 0;
+
+    private GameObject _spawnedTestLab;
 
     private float _stickMovedTimer = 0f;
     private bool _isDarkTheme = true;
@@ -114,8 +124,14 @@ public class VRTutorialController : MonoBehaviour
         UIThemeManager.OnThemeChanged += ApplyTheme;
         ApplyTheme(UIThemeManager.IsDarkTheme);
 
+        // Подписываемся на завершение отчёта тестовой лабки из DocxExportManager (Шаг 9 -> Шаг 10)
+        DocxExportManager.OnTestLabReportCompleted += OnTestLabCompleted;
+
         if (grabTestObject != null)
             grabTestObject.selectEntered.AddListener(OnTestObjectGrabbed);
+
+        if (sceneTestLabObject != null)
+            sceneTestLabObject.SetActive(false);
 
         SetupStep4UI();
         SetupStep7UI();
@@ -125,7 +141,10 @@ public class VRTutorialController : MonoBehaviour
 
     private void OnDisable()
     {
+        DocxExportManager.IsTestTutorialModeActive = false;
+
         UIThemeManager.OnThemeChanged -= ApplyTheme;
+        DocxExportManager.OnTestLabReportCompleted -= OnTestLabCompleted;
 
         if (_themeToggle != null)
             _themeToggle.UnregisterValueChangedCallback(OnThemeToggled);
@@ -258,8 +277,23 @@ public class VRTutorialController : MonoBehaviour
             case 8:
                 _step7Keyboard?.SetVisible(false);
                 SetInstruction(
-                    "8. Обучение завершено!",
-                    "Вы успешно освоили все базовые действия в VR. Нажмите кнопку ниже, чтобы перейти в главное меню."
+                    "8. Базовые навыки освоены!",
+                    "Отлично! Теперь переходим к контрольной проверке: выполнению тестовой лабораторной работы."
+                );
+                if (_root != null)
+                    _root.schedule.Execute(() => AdvanceStep(8)).StartingIn(1500);
+                else
+                    AdvanceStep(8);
+                break;
+
+            case 9:
+                StartTestLabStep();
+                break;
+
+            case 10:
+                SetInstruction(
+                    "10. Обучение и проверка завершены!",
+                    "Тестовая лабораторная работа успешно выполнена и отчёт сформирован. Нажмите кнопку ниже, чтобы перейти в главное меню."
                 );
                 PlayerPrefs.SetInt(TutorialCompletedPrefKey, 1);
                 PlayerPrefs.Save();
@@ -293,6 +327,46 @@ public class VRTutorialController : MonoBehaviour
 
         if (!visible && doc.gameObject.activeSelf)
             doc.gameObject.SetActive(false);
+    }
+
+    // =========================================================
+    // ШАГ 9: СПАВН ТЕСТОВОЙ ЛАБКИ И ОЖИДАНИЕ ОТЧЁТА
+    // =========================================================
+    private void StartTestLabStep()
+    {
+        // Запрещаем отправку отчёта на сервер в памяти (без PlayerPrefs)
+        DocxExportManager.IsTestTutorialModeActive = true;
+
+        SetInstruction(
+            "9. Контрольная тестовая лабораторная работа",
+            "Выполните тестовый эксперимент на появившемся стенде: снимите показания/скриншот и нажмите «Создать отчет!» в журнале."
+        );
+
+        if (sceneTestLabObject != null)
+        {
+            sceneTestLabObject.SetActive(true);
+        }
+        else if (testLabPrefab != null && _spawnedTestLab == null)
+        {
+            Vector3 pos = testLabSpawnPoint != null
+                ? testLabSpawnPoint.position
+                : transform.position + transform.forward * 1.2f;
+            Quaternion rot = testLabSpawnPoint != null
+                ? testLabSpawnPoint.rotation
+                : Quaternion.identity;
+
+            _spawnedTestLab = Instantiate(testLabPrefab, pos, rot);
+        }
+    }
+
+    private void OnTestLabCompleted()
+    {
+        if (_currentStep == 9)
+        {
+            DocxExportManager.IsTestTutorialModeActive = false;
+            Debug.Log("[VRTutorialController] Тестовая лабка успешно сдана! Переход на 10 шаг.");
+            AdvanceStep(9);
+        }
     }
 
     // =========================================================
@@ -560,7 +634,7 @@ public class VRTutorialController : MonoBehaviour
     }
 
     // =========================================================
-    // ТЕМА И ВЫХОД В ГЛАВНОЕ МЕНЮ (ШАГ 8)
+    // ТЕМА И ВЫХОД В ГЛАВНОЕ МЕНЮ (ШАГ 10)
     // =========================================================
     private void OnThemeToggled(ChangeEvent<bool> evt)
     {

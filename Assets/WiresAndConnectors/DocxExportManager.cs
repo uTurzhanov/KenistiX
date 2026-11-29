@@ -11,6 +11,20 @@ using UIButton = UnityEngine.UIElements.Button;
 
 public class DocxExportManager : MonoBehaviour
 {
+    /// <summary>
+    /// Включается из VRTutorialController на 9-м шаге (живёт только в памяти, не сохраняется на диск)
+    /// </summary>
+    public static bool IsTestTutorialModeActive { get; set; } = false;
+
+    /// <summary>
+    /// Событие для VRTutorialController: срабатывает при успешном завершении тестовой лабки
+    /// </summary>
+    public static event Action OnTestLabReportCompleted;
+
+    [Header("Режим тестовой лабки (обучение)")]
+    [Tooltip("Включите эту галочку на префабе тестовой лабки, чтобы отчёт никогда не уходил на Google Диск")]
+    [SerializeField] private bool isTestTutorialLab = false;
+
     [Header("Связь с данными")]
     [SerializeField] private LabDataManager localDataManager;
 
@@ -39,6 +53,22 @@ public class DocxExportManager : MonoBehaviour
         InitUIToolkit();
     }
 
+    private void OnEnable()
+    {
+        if (_btnCreateReport == null)
+        {
+            InitUIToolkit();
+        }
+    }
+
+    private void OnDestroy()
+    {
+        if (_btnCreateReport != null)
+        {
+            _btnCreateReport.clicked -= OnExportButtonClicked;
+        }
+    }
+
     private void InitUIToolkit()
     {
         if (uiDocument == null) uiDocument = GetComponent<UIDocument>();
@@ -50,6 +80,7 @@ public class DocxExportManager : MonoBehaviour
 
             if (_btnCreateReport != null)
             {
+                _btnCreateReport.clicked -= OnExportButtonClicked;
                 _btnCreateReport.clicked += OnExportButtonClicked;
             }
         }
@@ -57,14 +88,33 @@ public class DocxExportManager : MonoBehaviour
 
     private void Start()
     {
+        if (IsTestTutorialLab())
+        {
+            UpdateStatus("Тестовый режим готов");
+            return;
+        }
+
         if (!string.IsNullOrEmpty(googleAppsScriptUrl) && googleAppsScriptUrl.StartsWith("https://"))
             UpdateStatus("Готов к выгрузке на Google Диск");
         else
             UpdateStatus("Не настроен URL Google Диска");
     }
 
+    private bool IsTestTutorialLab()
+    {
+        return isTestTutorialLab || IsTestTutorialModeActive;
+    }
+
     private void OnExportButtonClicked()
     {
+        if (IsTestTutorialLab())
+        {
+            if (_btnCreateReport != null) _btnCreateReport.SetEnabled(false);
+            UpdateStatus("Проверка тестового отчета...");
+            StartCoroutine(SimulateTestLabExportRoutine());
+            return;
+        }
+
         if (string.IsNullOrEmpty(googleAppsScriptUrl) || !googleAppsScriptUrl.StartsWith("https://"))
         {
             UpdateStatus("Ошибка: Не задан URL Google Диска!");
@@ -74,6 +124,18 @@ public class DocxExportManager : MonoBehaviour
         if (_btnCreateReport != null) _btnCreateReport.SetEnabled(false);
         UpdateStatus("Формирование и отправка отчета...");
         StartCoroutine(GenerateAndSendToGoogleDrive());
+    }
+
+    private IEnumerator SimulateTestLabExportRoutine()
+    {
+        yield return new WaitForSeconds(0.6f);
+
+        Debug.Log("[DocxExport] Тестовая лабка успешно проверена без отправки на сервер.");
+        UpdateStatus("Тестовая лабка выполнена! Отчет готов.");
+
+        if (_btnCreateReport != null) _btnCreateReport.SetEnabled(true);
+
+        OnTestLabReportCompleted?.Invoke();
     }
 
     private IEnumerator GenerateAndSendToGoogleDrive()
@@ -161,10 +223,8 @@ public class DocxExportManager : MonoBehaviour
                 byte[] imgBytes = EncodeTextureToPngSafe(item.screenshot);
                 if (imgBytes != null && imgBytes.Length > 0)
                 {
-                    // Рисуем диагональные водяные знаки с ФИО и нижнюю инфо-плашку
                     imgBytes = AddWatermarkAndFooterGpu(imgBytes, studentName, labTitle, eventTitle, formattedID);
 
-                    // Вшиваем PNG-метаданные KenistiX
                     imgBytes = InjectPngMetadata(imgBytes, "Author", "KenistiX");
                     imgBytes = InjectPngMetadata(imgBytes, "Software", "KenistiX VR Lab");
 
@@ -309,7 +369,6 @@ public class DocxExportManager : MonoBehaviour
         canvasRect.sizeDelta = new Vector2(w, totalH);
         canvasRect.position = Vector3.zero;
 
-        // 1. Исходный скриншот выше нижней плашки
         GameObject imgObj = new GameObject("ScreenshotImg");
         imgObj.layer = layer;
         imgObj.transform.SetParent(canvasRect, false);
@@ -321,7 +380,6 @@ public class DocxExportManager : MonoBehaviour
         imgRect.offsetMin = new Vector2(0f, panelH);
         imgRect.offsetMax = Vector2.zero;
 
-        // 2. Диагональная сетка водяных знаков с ФИО студента
         GameObject wmContainer = new GameObject("Watermarks");
         wmContainer.layer = layer;
         RectTransform wmRect = wmContainer.AddComponent<RectTransform>();
@@ -358,7 +416,6 @@ public class DocxExportManager : MonoBehaviour
             }
         }
 
-        // 3. Нижняя светло-серая инфо-плашка
         GameObject footerObj = new GameObject("FooterPanel");
         footerObj.layer = layer;
         footerObj.transform.SetParent(canvasRect, false);
@@ -390,7 +447,6 @@ public class DocxExportManager : MonoBehaviour
         ftRect.offsetMin = new Vector2(16f, 4f);
         ftRect.offsetMax = new Vector2(-16f, -4f);
 
-        // 4. Рендер в RenderTexture и считывание результата
         Canvas.ForceUpdateCanvases();
         cam.Render();
 
