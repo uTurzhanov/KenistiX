@@ -1,12 +1,13 @@
 using TMPro;
+using Unity.VRTemplate;
 using UnityEngine;
 
 
 public enum MultimeterMode
 {
-    Current20mA = 0,   // Предел 20 мА (нужен по методичке для амперметра)
+    Current20mA = 0,   // Предел 20 мА (амперметр)
     Current200mA = 1,  // Предел 200 мА
-    Voltage2V = 2,     // Предел 2 В (нужен по методичке для вольтметра)
+    Voltage2V = 2,     // Предел 2 В (вольтметр)
     Voltage20V = 3     // Предел 20 В
 }
 
@@ -16,14 +17,14 @@ public class LabMultimeter : MonoBehaviour
     [SerializeField] private ACCircuitSolver solver;
     [SerializeField] private CircuitGraphManager graphManager;
 
+    [Header("Собственные клеммы этого мультиметра")]
+    [SerializeField] private CircuitTerminal terminal1;
+    [SerializeField] private CircuitTerminal terminal2;
+
     [Header("Элементы управления модели")]
     [SerializeField] private VRButtonGrip powerButton;
-    [SerializeField] private Transform powerRockerVisual; // Опционально: визуальный поворот красной клавиши
-    [SerializeField] private Unity.VRTemplate.XRKnob modeKnob;
-
-    [Header("Щупы (заполнять только для Вольтметра)")]
-    [SerializeField] private VoltmeterProbe redProbe;
-    [SerializeField] private VoltmeterProbe blackProbe;
+    [SerializeField] private Transform powerRockerVisual;
+    [SerializeField] private XRKnob modeKnob;
 
     [Header("Экран (World Space Canvas)")]
     [SerializeField] private GameObject displayRoot;
@@ -31,11 +32,22 @@ public class LabMultimeter : MonoBehaviour
     [SerializeField] private TextMeshProUGUI unitText;
     [SerializeField] private TextMeshProUGUI rangeHintText;
 
+    public CircuitTerminal Terminal1 => terminal1;
+    public CircuitTerminal Terminal2 => terminal2;
+
     public bool IsPowered { get; private set; } = false;
     public MultimeterMode CurrentMode { get; private set; } = MultimeterMode.Current20mA;
 
+    public bool IsAmmeterMode => CurrentMode == MultimeterMode.Current20mA || CurrentMode == MultimeterMode.Current200mA;
+
     private void Start()
     {
+        if (graphManager == null)
+            graphManager = CircuitGraphManager.Instance;
+
+        if (graphManager != null)
+            graphManager.RegisterMultimeter(this);
+
         if (powerButton != null)
             powerButton.onClick.AddListener(TogglePower);
 
@@ -66,9 +78,16 @@ public class LabMultimeter : MonoBehaviour
 
     private void OnKnobChanged(float normalizedValue)
     {
-        // Разбиваем ход ручки [0..1] на 4 дискретных положения
         int index = Mathf.Clamp(Mathf.FloorToInt(normalizedValue * 4f), 0, 3);
-        CurrentMode = (MultimeterMode)index;
+        var newMode = (MultimeterMode)index;
+
+        if (newMode != CurrentMode)
+        {
+            CurrentMode = newMode;
+            // При переключении между током и напряжением пересчитываем топологию схемы
+            if (graphManager != null)
+                graphManager.EvaluateTopology();
+        }
     }
 
     private void Update()
@@ -100,19 +119,24 @@ public class LabMultimeter : MonoBehaviour
         if (unitText != null) unitText.text = "mA ~";
         if (rangeHintText != null) rangeHintText.text = $"RANGE: {rangeLabel}";
 
-        // Если к прибору подключены щупы (это вольтметр, а его переключили на ток) — показываем 0
-        if (redProbe != null || blackProbe != null)
+        if (valueText == null) return;
+
+        // Если этот прибор поставили в режим mA параллельно цепи/источнику — перегрузка (КЗ)
+        if (graphManager != null && graphManager.IsAmmeterShorted(this))
         {
-            if (valueText != null) valueText.text = "0.00";
+            valueText.text = "OL";
+            return;
+        }
+
+        // Если прибор не стоит последовательно в цепи (например, в воздухе) — показывает 0
+        if (graphManager == null || graphManager.ActiveAmmeter != this)
+        {
+            valueText.text = "0.00";
             return;
         }
 
         float currentMa = solver.CurrentRms * 1000f;
-
-        if (valueText != null)
-        {
-            valueText.text = currentMa > maxLimitMa ? "OL" : currentMa.ToString("F2");
-        }
+        valueText.text = currentMa > maxLimitMa ? "OL" : currentMa.ToString("F2");
     }
 
     private void DisplayVoltage(float maxLimitV, string rangeLabel)
@@ -120,22 +144,24 @@ public class LabMultimeter : MonoBehaviour
         if (unitText != null) unitText.text = "V ~";
         if (rangeHintText != null) rangeHintText.text = $"RANGE: {rangeLabel}";
 
-        float voltageV = 0f;
+        if (valueText == null) return;
 
-        if (redProbe != null && blackProbe != null && graphManager != null)
-        {
-            voltageV = graphManager.GetVoltageBetweenTerminals(redProbe.CurrentTerminal, blackProbe.CurrentTerminal);
-        }
+        float voltageV = graphManager != null
+            ? graphManager.GetVoltageBetweenTerminals(terminal1, terminal2)
+            : 0f;
 
-        if (valueText != null)
-        {
-            valueText.text = voltageV > maxLimitV ? "OL" : voltageV.ToString("F3");
-        }
+        valueText.text = voltageV > maxLimitV ? "OL" : voltageV.ToString("F3");
     }
 
     private void OnDestroy()
     {
-        if (powerButton != null) powerButton.onClick.RemoveListener(TogglePower);
-        if (modeKnob != null) modeKnob.onValueChange.RemoveListener(OnKnobChanged);
+        if (graphManager != null)
+            graphManager.UnregisterMultimeter(this);
+
+        if (powerButton != null)
+            powerButton.onClick.RemoveListener(TogglePower);
+
+        if (modeKnob != null)
+            modeKnob.onValueChange.RemoveListener(OnKnobChanged);
     }
 }
