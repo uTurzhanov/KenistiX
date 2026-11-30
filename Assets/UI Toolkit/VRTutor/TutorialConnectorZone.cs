@@ -9,13 +9,13 @@ public class TutorialConnectorZone : MonoBehaviour
     public void Init(VRTutorialController controller)
     {
         _controller = controller;
+        _isOccupied = false;
     }
 
     private void OnTriggerEnter(Collider other)
     {
         if (_isOccupied || _controller == null) return;
 
-        // Проверяем, что в коннектор попал конец провода (по компоненту XRGrabInteractable или имени/тегу)
         bool isWireEnd = other.GetComponentInParent<XRGrabInteractable>() != null
                          || other.name.ToLower().Contains("wire")
                          || other.name.ToLower().Contains("plug")

@@ -21,12 +21,19 @@ public class VRTutorialController : MonoBehaviour
     [SerializeField] private XRGrabInteractable grabTestObject;
     [SerializeField] private float requiredMoveDistance = 0.25f;
 
-    [Header("Шаг 3: Провод и коннекторы (префабы из Инспектора)")]
+    [Header("Шаг 3: Провод, коннекторы на сцене и префаб стрелки")]
     [SerializeField] private GameObject wirePrefab;
     [SerializeField] private Transform wireSpawnPoint;
-    [SerializeField] private GameObject connectorPrefab;
-    [SerializeField] private Transform connectorASpawnPoint;
-    [SerializeField] private Transform connectorBSpawnPoint;
+    [Tooltip("Первый коннектор, заранее установленный на сцене")]
+    [SerializeField] private GameObject connectorAObject;
+    [Tooltip("Второй коннектор, заранее установленный на сцене")]
+    [SerializeField] private GameObject connectorBObject;
+    [Tooltip("Дополнительный объект на сцене, который нужно показать только на 3-м шаге и скрыть после него")]
+    [SerializeField] private GameObject extraStep3Object;
+    [Tooltip("Префаб большой синей стрелки (с компонентом FloatingArrowHint)")]
+    [SerializeField] private GameObject arrowHintPrefab;
+    [Tooltip("Насколько выше коннектора спавнить стрелку (в метрах)")]
+    [SerializeField] private float arrowHeightOffset = 0.35f;
 
     [Header("Шаг 4: Отдельный UIToolkit с кнопкой «Нажать»")]
     [SerializeField] private UIDocument buttonStepUIDocument;
@@ -83,8 +90,8 @@ public class VRTutorialController : MonoBehaviour
     private bool _step2PosCaptured = false;
 
     private GameObject _spawnedWire;
-    private GameObject _spawnedConnA;
-    private GameObject _spawnedConnB;
+    private GameObject _spawnedArrowA;
+    private GameObject _spawnedArrowB;
     private int _connectedEndsCount = 0;
 
     private GameObject _spawnedTestLab;
@@ -124,14 +131,15 @@ public class VRTutorialController : MonoBehaviour
         UIThemeManager.OnThemeChanged += ApplyTheme;
         ApplyTheme(UIThemeManager.IsDarkTheme);
 
-        // Подписываемся на завершение отчёта тестовой лабки из DocxExportManager (Шаг 9 -> Шаг 10)
         DocxExportManager.OnTestLabReportCompleted += OnTestLabCompleted;
 
         if (grabTestObject != null)
             grabTestObject.selectEntered.AddListener(OnTestObjectGrabbed);
 
-        if (sceneTestLabObject != null)
-            sceneTestLabObject.SetActive(false);
+        // Выключаем коннекторы и тестовую лабку при старте сцены
+        if (connectorAObject != null) connectorAObject.SetActive(false);
+        if (connectorBObject != null) connectorBObject.SetActive(false);
+        if (sceneTestLabObject != null) sceneTestLabObject.SetActive(false);
 
         SetupStep4UI();
         SetupStep7UI();
@@ -185,7 +193,6 @@ public class VRTutorialController : MonoBehaviour
     {
         _currentStep = Mathf.Clamp(step, 1, TotalSteps);
 
-        // Полностью скрываем вспомогательные UI-панели на чужих шагах, чтобы их коллайдеры не перекрывали луч
         SetExtraDocVisible(buttonStepUIDocument, _currentStep == 4);
         SetExtraDocVisible(keyboardStepUIDocument, _currentStep == 7);
 
@@ -234,9 +241,9 @@ public class VRTutorialController : MonoBehaviour
             case 3:
                 SetInstruction(
                     "3. Соединение проводов с коннекторами",
-                    "Возьмите в руки появившийся перед вами провод одним концом в левую руку, вторым концом в правую руку и вставьте их в коннекторы перед вами."
+                    "Возьмите в руки появившийся перед вами провод одним концом в левую руку, вторым концом в правую руку и вставьте их в коннекторы, отмеченные стрелками."
                 );
-                SpawnWireAndConnectors();
+                StartStep3Connectors();
                 break;
 
             case 4:
@@ -334,7 +341,6 @@ public class VRTutorialController : MonoBehaviour
     // =========================================================
     private void StartTestLabStep()
     {
-        // Запрещаем отправку отчёта на сервер в памяти (без PlayerPrefs)
         DocxExportManager.IsTestTutorialModeActive = true;
 
         SetInstruction(
@@ -388,13 +394,15 @@ public class VRTutorialController : MonoBehaviour
         if (dist >= requiredMoveDistance)
         {
             AdvanceStep(2);
+            if (grabTestObject!=null) grabTestObject.transform.root.gameObject.SetActive(false);
         }
+        
     }
 
     // =========================================================
-    // ШАГ 3: СПАВН ПРОВОДА И КОННЕКТОРОВ
+    // ШАГ 3: ВКЛЮЧЕНИЕ КОННЕКТОРОВ НА СЦЕНЕ + БОЛЬШИЕ СТРЕЛКИ
     // =========================================================
-    private void SpawnWireAndConnectors()
+    private void StartStep3Connectors()
     {
         _connectedEndsCount = 0;
 
@@ -405,24 +413,42 @@ public class VRTutorialController : MonoBehaviour
             _spawnedWire = Instantiate(wirePrefab, pos, rot);
         }
 
-        if (connectorPrefab != null)
+        if (connectorAObject != null)
         {
-            if (_spawnedConnA == null)
-            {
-                Vector3 posA = connectorASpawnPoint != null ? connectorASpawnPoint.position : transform.position + transform.forward * 0.8f - transform.right * 0.2f;
-                Quaternion rotA = connectorASpawnPoint != null ? connectorASpawnPoint.rotation : Quaternion.identity;
-                _spawnedConnA = Instantiate(connectorPrefab, posA, rotA);
-                SetupConnectorTrigger(_spawnedConnA);
-            }
-
-            if (_spawnedConnB == null)
-            {
-                Vector3 posB = connectorBSpawnPoint != null ? connectorBSpawnPoint.position : transform.position + transform.forward * 0.8f + transform.right * 0.2f;
-                Quaternion rotB = connectorBSpawnPoint != null ? connectorBSpawnPoint.rotation : Quaternion.identity;
-                _spawnedConnB = Instantiate(connectorPrefab, posB, rotB);
-                SetupConnectorTrigger(_spawnedConnB);
-            }
+            connectorAObject.SetActive(true);
+            SetupConnectorTrigger(connectorAObject);
+            _spawnedArrowA = SpawnArrowOver(connectorAObject.transform);
         }
+
+        if (connectorBObject != null)
+        {
+            connectorBObject.SetActive(true);
+            SetupConnectorTrigger(connectorBObject);
+            _spawnedArrowB = SpawnArrowOver(connectorBObject.transform);
+        }
+    }
+
+    private GameObject SpawnArrowOver(Transform target)
+    {
+        if (arrowHintPrefab == null || target == null) return null;
+
+        Vector3 spawnPos = target.position + Vector3.up * arrowHeightOffset;
+        GameObject arrow = Instantiate(arrowHintPrefab, spawnPos, arrowHintPrefab.transform.rotation);
+
+        if (arrow.GetComponent<FloatingArrowHint>() == null)
+            arrow.AddComponent<FloatingArrowHint>();
+
+        return arrow;
+    }
+
+    private void CleanupStep3Connectors()
+    {
+        if (_spawnedArrowA != null) Destroy(_spawnedArrowA);
+        if (_spawnedArrowB != null) Destroy(_spawnedArrowB);
+
+        if (connectorAObject != null) connectorAObject.SetActive(false);
+        if (connectorBObject != null) connectorBObject.SetActive(false);
+        if (extraStep3Object != null) extraStep3Object.SetActive(false);
     }
 
     private void SetupConnectorTrigger(GameObject connectorObj)
@@ -440,6 +466,7 @@ public class VRTutorialController : MonoBehaviour
         _connectedEndsCount++;
         if (_connectedEndsCount >= 2)
         {
+            CleanupStep3Connectors();
             AdvanceStep(3);
         }
     }
