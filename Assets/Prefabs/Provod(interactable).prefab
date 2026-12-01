@@ -15,7 +15,7 @@ GameObject:
   - component: {fileID: 1407310633243649004}
   - component: {fileID: 9171323213598504420}
   - component: {fileID: 6292589071045532718}
-  m_Layer: 0
+  m_Layer: 11
   m_Name: start
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -334,10 +334,8 @@ GameObject:
   - component: {fileID: 2653587355751574190}
   - component: {fileID: 4446215715212120100}
   - component: {fileID: 8425013002598605721}
-  - component: {fileID: 3695888452054180810}
-  - component: {fileID: 265677293820328144}
-  - component: {fileID: 3697975983057328643}
-  m_Layer: 0
+  - component: {fileID: 1673680755047819003}
+  m_Layer: 12
   m_Name: Provod(interactable)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -432,7 +430,7 @@ CapsuleCollider:
     m_Bits: 0
   m_ExcludeLayers:
     serializedVersion: 2
-    m_Bits: 0
+    m_Bits: 4
   m_LayerOverridePriority: 0
   m_IsTrigger: 0
   m_ProvidesContacts: 0
@@ -582,7 +580,7 @@ LineRenderer:
   m_UseWorldSpace: 1
   m_Loop: 0
   m_ApplyActiveColorSpace: 1
---- !u!114 &3695888452054180810
+--- !u!114 &1673680755047819003
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -591,52 +589,43 @@ MonoBehaviour:
   m_GameObject: {fileID: 6309050449577302371}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e2fcc597881599646a35e7161a5504ff, type: 3}
+  m_Script: {fileID: 11500000, guid: 89861b18cbed5aa43bf8836c337bd68c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: 
-  startPoint: {fileID: 2955934703107415826}
-  midPoint: {fileID: 8399789806587097859}
-  endPoint: {fileID: 5713607097797163462}
-  linePoints: 22
-  stiffness: 350
-  damping: 15
-  ropeLength: 1
-  ropeWidth: 0.1
-  midPointWeight: 1
-  midPointPosition: 0.584
---- !u!114 &265677293820328144
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6309050449577302371}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 5702366e18c47ef469ba2903e5846489, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  OverallDivision: 6
-  ropeWidth: 0.3
-  radialDivision: 8
+  m_EditorClassIdentifier: Assembly-CSharp::Cable
+  startAnchor: {fileID: 2955934703107415826}
+  endAnchor: {fileID: 5713607097797163462}
+  autoLength: 1
+  autoLengthSlack: 1.15
+  length: 1
+  segmentLength: 0.05
+  maxNodes: 80
+  radius: 0.004
+  radialSegments: 6
+  renderSubdivisions: 3
   material: {fileID: 0}
-  tilingPerMeter: 1
---- !u!114 &3697975983057328643
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6309050449577302371}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 36bb784470883a244898108cda33580f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  perpendicularWind: 0
-  flipWindDirection: 0
-  windDirectionDegrees: 0
-  windForce: 0
+  color: {r: 1, g: 0, b: 0, a: 1}
+  uvMetersPerRepeat: 0.1
+  gravityScale: 1
+  damping: 1.5
+  bendStiffness: 0.15
+  substeps: 2
+  iterations: 10
+  maxNodeSpeed: 30
+  collide: 1
+  collisionLayers:
+    serializedVersion: 2
+    m_Bits: 2147491803
+  collisionRadius: 0
+  contactFriction: 0.2
+  anchorIgnoreDistance: 0.06
+  floorSupportDistance: 0.15
+  pullBodies: 1
+  pullSlack: 0.02
+  pullStiffness: 60
+  pullDamping: 8
+  maxPullAcceleration: 40
+  allowMouseGrab: 0
+  grabRadius: 0.1
 --- !u!1 &7963073535531546385
 GameObject:
   m_ObjectHideFlags: 0
@@ -649,7 +638,7 @@ GameObject:
   - component: {fileID: 4882915763527282194}
   - component: {fileID: 5018856013055698799}
   - component: {fileID: 3659196075509295428}
-  m_Layer: 0
+  m_Layer: 12
   m_Name: mid
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -862,7 +851,7 @@ GameObject:
   - component: {fileID: 3144734680302584485}
   - component: {fileID: 8501230700549645106}
   - component: {fileID: 5942868764702127079}
-  m_Layer: 0
+  m_Layer: 11
   m_Name: finish
   m_TagString: Untagged
   m_Icon: {fileID: 0}

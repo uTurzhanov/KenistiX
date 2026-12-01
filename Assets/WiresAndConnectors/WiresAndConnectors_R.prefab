@@ -1216,7 +1216,7 @@ MonoBehaviour:
   collide: 1
   collisionLayers:
     serializedVersion: 2
-    m_Bits: 4294967295
+    m_Bits: 2147491803
   collisionRadius: 0
   contactFriction: 0.2
   anchorIgnoreDistance: 0.06
