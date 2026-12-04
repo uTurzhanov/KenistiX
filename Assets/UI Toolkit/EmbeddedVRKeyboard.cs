@@ -18,10 +18,12 @@ public class EmbeddedVRKeyboard
         public Action onBackspace;
     }
 
+    private const string DomainSuffixKey = "@iitu.edu.kz";
+
     private static readonly string[][] KeyboardRows = new string[][]
     {
         new[] { "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "_" },
-        new[] { "q", "w", "e", "r", "t", "y", "u", "i", "o", "p", "@", "." },
+        new[] { "q", "w", "e", "r", "t", "y", "u", "i", "o", "p", DomainSuffixKey, "." },
         new[] { "a", "s", "d", "f", "g", "h", "j", "k", "l", "!", "#", "$" },
         new[] { "SHIFT", "z", "x", "c", "v", "b", "n", "m", "%", "&", "*", "⌫" }
     };
@@ -109,15 +111,28 @@ public class EmbeddedVRKeyboard
             foreach (var key in rowKeys)
             {
                 var btn = new Button();
-                bool isSpecial = key == "SHIFT" || key == "⌫";
+                bool isDomain = key == DomainSuffixKey;
+                bool isSpecial = key == "SHIFT" || key == "⌫" || isDomain;
+
                 btn.name = key == "SHIFT" ? "key-SHIFT" : (isSpecial ? "key-special" : "key-char");
                 btn.text = key;
 
-                btn.style.minWidth = isSpecial ? 62 : 42;
+                if (isDomain)
+                {
+                    btn.style.minWidth = 118;
+                    btn.style.paddingLeft = 8;
+                    btn.style.paddingRight = 8;
+                    btn.style.fontSize = 14;
+                }
+                else
+                {
+                    btn.style.minWidth = isSpecial ? 62 : 42;
+                    btn.style.fontSize = 18;
+                }
+
                 btn.style.height = 42;
                 btn.style.marginLeft = 3;
                 btn.style.marginRight = 3;
-                btn.style.fontSize = 18;
                 btn.style.unityFontStyleAndWeight = FontStyle.Bold;
                 btn.style.borderTopLeftRadius = 8;
                 btn.style.borderTopRightRadius = 8;
@@ -261,6 +276,12 @@ public class EmbeddedVRKeyboard
         if (key == "⌫")
         {
             _config.onBackspace?.Invoke();
+            return;
+        }
+
+        if (key == DomainSuffixKey)
+        {
+            _config.onCharacterTyped?.Invoke(DomainSuffixKey);
             return;
         }
 

@@ -406,6 +406,9 @@ public class VRTutorialController : MonoBehaviour
     {
         _connectedEndsCount = 0;
 
+        if (extraStep3Object != null)
+            extraStep3Object.SetActive(true);
+
         if (wirePrefab != null && _spawnedWire == null)
         {
             Vector3 pos = wireSpawnPoint != null ? wireSpawnPoint.position : transform.position + transform.forward * 0.6f;
@@ -469,6 +472,13 @@ public class VRTutorialController : MonoBehaviour
             CleanupStep3Connectors();
             AdvanceStep(3);
         }
+    }
+
+    public void NotifyWireEndDisconnected()
+    {
+        if (_currentStep != 3) return;
+
+        _connectedEndsCount = Mathf.Max(0, _connectedEndsCount - 1);
     }
 
     // =========================================================
