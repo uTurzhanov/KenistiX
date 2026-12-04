@@ -15330,8 +15330,8 @@ MonoBehaviour:
   genTerm2: {fileID: 3302000465796885464}
   resTerm1: {fileID: 8049136988202346057}
   resTerm2: {fileID: 3100297682226495994}
-  indTerm1: {fileID: 8933245329579912989}
-  indTerm2: {fileID: 3467244164069842465}
+  indTerm1: {fileID: 5807248221006425019}
+  indTerm2: {fileID: 422985072850995202}
   capTerm1: {fileID: 579029758691578049}
   capTerm2: {fileID: 4916394712826687758}
   multimeters:

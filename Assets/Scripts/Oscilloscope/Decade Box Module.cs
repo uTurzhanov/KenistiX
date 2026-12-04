@@ -1,98 +1,158 @@
+using System;
 using TMPro;
 using Unity.VRTemplate;
 using UnityEngine;
 
+
 public class DecadeBoxModule : MonoBehaviour
 {
-    public enum BoxType { Resistor, Capacitor }
+    public enum BoxType { Resistor, Inductor, Capacitor }
 
-    [Header("Тип прибора и связь с решателем")]
+    [Header("Тип магазина и связь с решателем")]
     [SerializeField] private BoxType boxType = BoxType.Resistor;
     [SerializeField] private ACCircuitSolver solver;
 
-    [Header("Органы управления (можно назначить кнопку, крутилку или оба)")]
-    [SerializeField] private VRButtonGrip cycleButton;
-    [SerializeField] private XRKnob selectorKnob;
+    [Header("Энкодер (XRI XRKnob) и кнопка смены шага (опционально)")]
+    [SerializeField] private XRKnob valueKnob;
+
+    [SerializeField] private VRButtonGrip toggleStepButton;
 
     [Header("Экран прибора")]
     [SerializeField] private TextMeshProUGUI valueDisplayText;
+    [SerializeField] private TextMeshProUGUI stepHintText;
 
-    [Header("Номиналы (для R в Омах; для C в микрофарадах, мкФ)")]
-    [SerializeField] private float[] presets = { 89f, 50f, 150f, 200f };
+    [Header("Диапазон и шаг (R в Ом, L в мГн, C в мкФ)")]
+    [SerializeField] private float minValue = 1f;
+    [SerializeField] private float maxValue = 1000f;
+    [SerializeField] private float initialValue = 50f;
+    [SerializeField] private float fineStep = 1f;
+    [SerializeField] private float coarseStep = 10f;
+    [SerializeField] private int decimalPlaces = 0;
 
-    private int _currentIndex = 0;
+    [Header("Чувствительность энкодера")]
+    [Tooltip("Сколько единиц value нужно повернуть для 1 шага (0.08 ≈ 15° при стандартном диапазоне 180°)")]
+    [SerializeField] private float knobValuePerStep = 0.08f;
 
+    public float CurrentValue { get; private set; }
+
+    private bool _isCoarseStep = false;
+    private float _lastKnobValue = 0f;
+    private float _accumulatedDelta = 0f;
+
+    private float ActiveStep => _isCoarseStep ? coarseStep : fineStep;
 
     private void Start()
     {
-        if (cycleButton != null)
-            cycleButton.onClick.AddListener(CycleNextPreset);
+        CurrentValue = Mathf.Clamp((float)Math.Round(initialValue, decimalPlaces), minValue, maxValue);
 
-        if (selectorKnob != null)
+        if (valueKnob != null)
         {
-            selectorKnob.clampedMotion = true;
-            selectorKnob.onValueChange.AddListener(OnKnobValueChanged);
-            OnKnobValueChanged(selectorKnob.value);
+            valueKnob.clampedMotion = false;
+            _lastKnobValue = valueKnob.value;
+            valueKnob.onValueChange.AddListener(OnKnobValueChanged);
         }
-        else
+
+        if (toggleStepButton != null)
+            toggleStepButton.onClick.AddListener(ToggleStepMultiplier);
+
+        ApplyValueToSolver();
+        RefreshDisplay();
+    }
+
+    private void OnKnobValueChanged(float newValue)
+    {
+        float delta = newValue - _lastKnobValue;
+        _lastKnobValue = newValue;
+
+        _accumulatedDelta += delta;
+
+        if (Mathf.Abs(_accumulatedDelta) >= knobValuePerStep)
         {
-            ApplyCurrentPreset();
+            int steps = _accumulatedDelta > 0
+                ? Mathf.FloorToInt(_accumulatedDelta / knobValuePerStep)
+                : Mathf.CeilToInt(_accumulatedDelta / knobValuePerStep);
+
+            _accumulatedDelta -= steps * knobValuePerStep;
+
+            float raw = CurrentValue + steps * ActiveStep;
+            CurrentValue = Mathf.Clamp((float)Math.Round(raw, decimalPlaces), minValue, maxValue);
+
+            ApplyValueToSolver();
+            RefreshDisplay();
         }
     }
 
-    public void CycleNextPreset()
+    public void ToggleStepMultiplier()
     {
-        if (presets == null || presets.Length == 0) return;
-        _currentIndex = (_currentIndex + 1) % presets.Length;
-        ApplyCurrentPreset();
+        _isCoarseStep = !_isCoarseStep;
+        _accumulatedDelta = 0f;
+        RefreshDisplay();
     }
 
-    private void OnKnobValueChanged(float normalizedValue)
+    private void ApplyValueToSolver()
     {
-        if (presets == null || presets.Length == 0) return;
-        int newIndex = Mathf.Clamp(Mathf.FloorToInt(normalizedValue * presets.Length), 0, presets.Length - 1);
-        if (newIndex != _currentIndex)
-        {
-            _currentIndex = newIndex;
-            ApplyCurrentPreset();
-        }
-        else
-        {
-            ApplyCurrentPreset();
+        if (solver == null) return;
 
+        switch (boxType)
+        {
+            case BoxType.Resistor:
+                solver.resistanceR = CurrentValue;
+                break;
+
+            case BoxType.Inductor:
+                // Переводим мГн в Гн для формул решателя
+                solver.inductanceL = CurrentValue * 1e-3f;
+                break;
+
+            case BoxType.Capacitor:
+                // Переводим мкФ в Ф для формул решателя
+                solver.capacitanceC = CurrentValue * 1e-6f;
+                break;
         }
     }
 
-    private void ApplyCurrentPreset()
+    private void RefreshDisplay()
     {
-        if (presets == null || presets.Length == 0) return;
-        float selectedValue = presets[_currentIndex];
+        string format = $"F{decimalPlaces}";
 
-        if (boxType == BoxType.Resistor)
+        if (valueDisplayText != null)
         {
-            if (solver != null)
-                solver.resistanceR = selectedValue;
+            switch (boxType)
+            {
+                case BoxType.Resistor:
+                    valueDisplayText.text = $"R = {CurrentValue.ToString(format)} Ом";
+                    break;
 
-            if (valueDisplayText != null)
-                valueDisplayText.text = $"R = {selectedValue:F0} Ом";
+                case BoxType.Inductor:
+                    float rl = solver != null ? solver.coilResistanceRL : 11f;
+                    valueDisplayText.text = $"L = {CurrentValue.ToString(format)} мГн\n(RL = {rl:F0} Ом)";
+                    break;
+
+                case BoxType.Capacitor:
+                    valueDisplayText.text = $"C = {CurrentValue.ToString(format)} мкФ";
+                    break;
+            }
         }
-        else
-        {
-            // В решатель передаем емкость в Фарадах (мкФ * 10^-6)
-            if (solver != null)
-                solver.capacitanceC = selectedValue * 1e-6f;
 
-            if (valueDisplayText != null)
-                valueDisplayText.text = $"C = {selectedValue:F2} мкФ";
+        if (stepHintText != null)
+        {
+            string unit = boxType switch
+            {
+                BoxType.Resistor => "Ом",
+                BoxType.Inductor => "мГн",
+                BoxType.Capacitor => "мкФ",
+                _ => ""
+            };
+            stepHintText.text = $"Шаг: {ActiveStep.ToString(format)} {unit}";
         }
     }
 
     private void OnDestroy()
     {
-        if (cycleButton != null)
-            cycleButton.onClick.RemoveListener(CycleNextPreset);
+        if (valueKnob != null)
+            valueKnob.onValueChange.RemoveListener(OnKnobValueChanged);
 
-        if (selectorKnob != null)
-            selectorKnob.onValueChange.RemoveListener(OnKnobValueChanged);
+        if (toggleStepButton != null)
+            toggleStepButton.onClick.RemoveListener(ToggleStepMultiplier);
     }
 }
