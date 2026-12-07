@@ -26325,7 +26325,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7888328834827400951, guid: 168fc551e4f8fd441b8cea53a9d80a77, type: 3}
       propertyPath: m_IsActive
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 7923850636323812976, guid: 168fc551e4f8fd441b8cea53a9d80a77, type: 3}
       propertyPath: m_AnchorMax.y
@@ -26524,7 +26524,10 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 6970675586649636187, guid: 168fc551e4f8fd441b8cea53a9d80a77, type: 3}
       insertIndex: -1
       addedObject: {fileID: 2138742745}
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 565603844748487593, guid: 168fc551e4f8fd441b8cea53a9d80a77, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 0}
   m_SourcePrefab: {fileID: 100100000, guid: 168fc551e4f8fd441b8cea53a9d80a77, type: 3}
 --- !u!43 &1718946128
 Mesh:
@@ -31288,6 +31291,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 1375812296845995620, guid: 1ec9a1e45b4fa764cb3c31cce41d0156, type: 3}
       insertIndex: -1
       addedObject: {fileID: 2138742747}
+    - targetCorrespondingSourceObject: {fileID: 1375812296845995620, guid: 1ec9a1e45b4fa764cb3c31cce41d0156, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 0}
   m_SourcePrefab: {fileID: 100100000, guid: 1ec9a1e45b4fa764cb3c31cce41d0156, type: 3}
 --- !u!4 &2138742745 stripped
 Transform:
