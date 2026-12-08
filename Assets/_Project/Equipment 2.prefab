@@ -1882,6 +1882,10 @@ PrefabInstance:
       value: MaterialScreen
       objectReference: {fileID: 0}
     - target: {fileID: 5275406384056405367, guid: f9458b0597b644b46a9f3ef97714240b, type: 3}
+      propertyPath: labVideoClip
+      value: 
+      objectReference: {fileID: 32900000, guid: 507d2d84039d12d4cbc5f75bc729de31, type: 3}
+    - target: {fileID: 5275406384056405367, guid: f9458b0597b644b46a9f3ef97714240b, type: 3}
       propertyPath: experimentTitle
       value: "\u0418\u0417\u041C\u0415\u0420\u0415\u041D\u0418\u0415 \u041F\u041B\u041E\u0422\u041D\u041E\u0421\u0422\u0418
         \u0422\u0415\u041B\u0410 "

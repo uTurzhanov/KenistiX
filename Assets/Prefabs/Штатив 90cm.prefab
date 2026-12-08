@@ -1250,6 +1250,10 @@ PrefabInstance:
       value: MaterialScreen
       objectReference: {fileID: 0}
     - target: {fileID: 5275406384056405367, guid: f9458b0597b644b46a9f3ef97714240b, type: 3}
+      propertyPath: labVideoClip
+      value: 
+      objectReference: {fileID: 32900000, guid: 99e770d6e8e309c4c9e815d1b821195c, type: 3}
+    - target: {fileID: 5275406384056405367, guid: f9458b0597b644b46a9f3ef97714240b, type: 3}
       propertyPath: instructionSteps.Array.size
       value: 5
       objectReference: {fileID: 0}

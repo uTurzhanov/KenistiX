@@ -90,6 +90,7 @@ public class TagFilteredSocketHall : XRSocketInteractor
     private void OnObjectSocketed(SelectEnterEventArgs args)
     {
         isOccupied = true;
+        base.PlayInsertSound();
         connectedTag = GetMatchedTag(args.interactableObject);
         connectedGameObject = args.interactableObject.transform.gameObject;
         CCH.checkCircuit();
@@ -126,6 +127,7 @@ public class TagFilteredSocketHall : XRSocketInteractor
     {
         isOccupied = false;
         connectedTag = "";
+        base.PlayInsertSound();
         CCH.checkCircuit();
 
         // Возвращаем точку крепления на исходное место
